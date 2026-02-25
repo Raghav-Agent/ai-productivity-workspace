@@ -8,6 +8,12 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
   Upload,
   File,
   FileImage,
@@ -15,6 +21,7 @@ import {
   Trash2,
   Download,
   Eye,
+  MoreHorizontal,
 } from "lucide-react"
 import { useDropzone } from "react-dropzone"
 
@@ -179,12 +186,3 @@ export default function FilesPage() {
     </div>
   )
 }
-
-// Need to import DropdownMenu components at the top
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { MoreHorizontal } from "lucide-react"

@@ -2,9 +2,7 @@
 const nextConfig = {
   output: "standalone",
   distDir: ".next",
-  experimental: {
-    serverComponentsExternalPackages: ["mongoose", "bcryptjs"],
-  },
+  serverExternalPackages: ["mongoose", "bcryptjs"],
   env: {
     CUSTOM_KEY: process.env.CUSTOM_KEY,
   },

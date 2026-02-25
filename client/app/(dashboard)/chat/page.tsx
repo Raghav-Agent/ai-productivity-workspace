@@ -11,6 +11,7 @@ import remarkGfm from "remark-gfm"
 import rehypeHighlight from "rehype-highlight"
 import { useRouter } from "next/navigation"
 import { Header } from "@/components/layout/header"
+import { useAuth } from "@/contexts/AuthContext"
 
 interface Message {
   id: string
@@ -32,6 +33,9 @@ export default function ChatPage() {
   const [isLoading, setIsLoading] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
+  const { token } = useAuth()
+
+  const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api"
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -56,26 +60,30 @@ export default function ChatPage() {
     setIsLoading(true)
 
     try {
-      const response = await fetch("/api/chat", {
+      const response = await fetch(`${API_BASE}/chat`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          ...(token && { Authorization: `Bearer ${token}` }),
         },
         body: JSON.stringify({
           message: userMessage.content,
-          history: messages.map((m) => ({
+          history: messages.slice(-10).map((m) => ({
             role: m.role,
             content: m.content,
           })),
         }),
       })
 
-      if (!response.ok) throw new Error("Failed to send message")
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Failed to send message")
+      }
 
       const reader = response.body?.getReader()
       const decoder = new TextDecoder()
 
-      if (!reader) throw new Error("No reader")
+      if (!reader) throw new Error("No reader available")
 
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
@@ -95,33 +103,35 @@ export default function ChatPage() {
 
         for (const line of lines) {
           if (line.startsWith("data: ")) {
-            const data = line.slice(6)
+            const data = line.slice(6).trim()
             if (data === "[DONE]") continue
 
             try {
               const parsed = JSON.parse(data)
               const content = parsed.choices?.[0]?.delta?.content || ""
-              setMessages((prev) =>
-                prev.map((msg) =>
-                  msg.id === assistantMessage.id
-                    ? { ...msg, content: msg.content + content }
-                    : msg
+              if (content) {
+                setMessages((prev) =>
+                  prev.map((msg) =>
+                    msg.id === assistantMessage.id
+                      ? { ...msg, content: msg.content + content }
+                      : msg
+                  )
                 )
-              )
+              }
             } catch (e) {
-              console.error("Failed to parse SSE:", e)
+              // Ignore parse errors for incomplete chunks
             }
           }
         }
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Chat error:", error)
       setMessages((prev) => [
         ...prev,
         {
           id: (Date.now() + 1).toString(),
           role: "assistant",
-          content: "Sorry, I encountered an error. Please try again.",
+          content: `Error: ${error.message || "Failed to get response. Please try again."}`,
           timestamp: new Date(),
         },
       ])

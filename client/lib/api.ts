@@ -1,18 +1,18 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api";
 
-export async function fetchAPI(endpoint, options = {}) {
+export async function fetchAPI(endpoint: string, options: RequestInit = {}) {
   const url = `${API_BASE}${endpoint}`;
   
   // Get token from localStorage (in production, consider httpOnly cookies)
   const token = typeof window !== 'undefined' ? localStorage.getItem("accessToken") : null;
   
-  const headers = {
+  const headers: HeadersInit = {
     "Content-Type": "application/json",
-    ...options.headers,
-  };
+    ...(options.headers || {}),
+  } as Record<string, string>;
 
   if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
+    (headers as Record<string, string>)["Authorization"] = `Bearer ${token}`;
   }
 
   const response = await fetch(url, {
@@ -23,7 +23,7 @@ export async function fetchAPI(endpoint, options = {}) {
   const data = await response.json();
 
   if (!response.ok) {
-    const error = new Error(data.message || "API request failed");
+    const error = new Error(data.message || "API request failed") as any;
     error.status = response.status;
     error.data = data;
     throw error;
@@ -33,15 +33,15 @@ export async function fetchAPI(endpoint, options = {}) {
 }
 
 export const authAPI = {
-  register: (userData) => fetchAPI("/auth/register", {
+  register: (userData: any) => fetchAPI("/auth/register", {
     method: "POST",
     body: JSON.stringify(userData),
   }),
-  login: (credentials) => fetchAPI("/auth/login", {
+  login: (credentials: any) => fetchAPI("/auth/login", {
     method: "POST",
     body: JSON.stringify(credentials),
   }),
-  refreshToken: (refreshToken) => fetchAPI("/auth/refresh-token", {
+  refreshToken: (refreshToken: string) => fetchAPI("/auth/refresh-token", {
     method: "POST",
     body: JSON.stringify({ refreshToken }),
   }),
@@ -49,39 +49,39 @@ export const authAPI = {
 };
 
 export const chatAPI = {
-  sendMessage: (message, history = [], chatId = null) => 
+  sendMessage: (message: string, history: any[] = [], chatId: string | null = null) => 
     fetchAPI("/chat", {
       method: "POST",
       body: JSON.stringify({ message, history, chatId }),
     }),
-  getChats: (params = {}) => 
-    fetchAPI(`/chat?${new URLSearchParams(params).toString()}`),
-  getChat: (id) => fetchAPI(`/chat/${id}`),
-  deleteChat: (id, archive = true) => 
+  getChats: (params: Record<string, any> = {}) => 
+    fetchAPI(`/chat?${new URLSearchParams(params as any).toString()}`),
+  getChat: (id: string) => fetchAPI(`/chat/${id}`),
+  deleteChat: (id: string, archive: boolean = true) => 
     fetchAPI(`/chat/${id}?archive=${archive}`, { method: "DELETE" }),
 };
 
 export const notesAPI = {
-  getNotes: (params = {}) => 
-    fetchAPI(`/notes?${new URLSearchParams(params).toString()}`),
-  createNote: (noteData) => fetchAPI("/notes", {
+  getNotes: (params: Record<string, any> = {}) => 
+    fetchAPI(`/notes?${new URLSearchParams(params as any).toString()}`),
+  createNote: (noteData: any) => fetchAPI("/notes", {
     method: "POST",
     body: JSON.stringify(noteData),
   }),
-  updateNote: (id, noteData) => fetchAPI(`/notes/${id}`, {
+  updateNote: (id: string, noteData: any) => fetchAPI(`/notes/${id}`, {
     method: "PUT",
     body: JSON.stringify(noteData),
   }),
-  deleteNote: (id, archive = true) => 
+  deleteNote: (id: string, archive: boolean = true) => 
     fetchAPI(`/notes/${id}?archive=${archive}`, { method: "DELETE" }),
-  pinNote: (id, pinned) => fetchAPI(`/notes/${id}/pin`, {
+  pinNote: (id: string, pinned: boolean) => fetchAPI(`/notes/${id}/pin`, {
     method: "POST",
     body: JSON.stringify({ pinned }),
   }),
 };
 
 export const filesAPI = {
-  upload: (file) => {
+  upload: (file: File) => {
     const formData = new FormData();
     formData.append("file", file);
     return fetch(`${API_BASE}/files/upload`, {
@@ -90,26 +90,26 @@ export const filesAPI = {
       // Token will be added by fetchAPI if we extend it for FormData
     });
   },
-  getFiles: (params = {}) => 
-    fetchAPI(`/files?${new URLSearchParams(params).toString()}`),
-  getFile: (id) => fetchAPI(`/files/${id}`),
-  deleteFile: (id) => fetchAPI(`/files/${id}`, { method: "DELETE" }),
+  getFiles: (params: Record<string, any> = {}) => 
+    fetchAPI(`/files?${new URLSearchParams(params as any).toString()}`),
+  getFile: (id: string) => fetchAPI(`/files/${id}`),
+  deleteFile: (id: string) => fetchAPI(`/files/${id}`, { method: "DELETE" }),
 };
 
 export const usersAPI = {
   getProfile: () => fetchAPI("/users/profile"),
-  updateProfile: (profileData) => fetchAPI("/users/profile", {
+  updateProfile: (profileData: any) => fetchAPI("/users/profile", {
     method: "PUT",
     body: JSON.stringify(profileData),
   }),
-  addApiKey: (name, key) => fetchAPI("/users/api-keys", {
+  addApiKey: (name: string, key: string) => fetchAPI("/users/api-keys", {
     method: "POST",
     body: JSON.stringify({ name, key }),
   }),
-  deleteApiKey: (keyId) => fetchAPI(`/users/api-keys/${keyId}`, {
+  deleteApiKey: (keyId: string) => fetchAPI(`/users/api-keys/${keyId}`, {
     method: "DELETE",
   }),
-  updateSettings: (settings) => fetchAPI("/users/settings", {
+  updateSettings: (settings: any) => fetchAPI("/users/settings", {
     method: "PUT",
     body: JSON.stringify(settings),
   }),

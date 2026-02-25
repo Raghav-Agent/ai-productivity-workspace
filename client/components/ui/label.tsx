@@ -9,7 +9,7 @@ const labelVariants = cva(
 
 const Label = React.forwardRef<
   HTMLLabelElement,
-  React.HTMLAttributes<HTMLLabelElement>
+  React.ComponentProps<"label">
 >(({ className, ...props }, ref) => (
   <label
     ref={ref}
